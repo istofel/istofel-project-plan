@@ -10,7 +10,8 @@ description: >
   crítica ou expansão. Este skill produz documentos técnicos profissionais com análise de mercado,
   decisões de stack, modelagem de dados, regras de negócio, roadmap, user flows, especificação
   por módulo e diagramas de sequência. Sempre gera um documento por vez, solicitando aprovação
-  antes de avançar para o próximo: MVP Scope → PRD → SPEC → CLAUDE.md.
+  antes de avançar para o próximo: MVP Scope → PRD → SPEC → CLAUDE.md → (opcional) HARNESS
+  executável via skill istofel-harness do plugin istofel-dev.
 ---
 
 # istofel_project_plan
@@ -56,7 +57,9 @@ Aplicar em todos os documentos:
 11. → "Deseja prosseguir para o CLAUDE.md?"
 12. Gerar CLAUDE.md personalizado com dados extraídos dos documentos anteriores
 13. → Oferecer download do CLAUDE.md
-14. → Informar que o processo de documentação está completo
+14. → "Deseja configurar o harness de execução (contrato executável com travas)?"
+15. Se sim: Etapa 5 — acionar a skill istofel-harness
+16. → Informar que o processo está completo
 ```
 
 ---
@@ -176,6 +179,10 @@ do documento como arquivo Markdown. Seguir este comportamento:
   - CLAUDE.md → `CLAUDE.md`
 - Chamar `present_files` com o caminho do arquivo para disponibilizar o download ao usuário
 
+**Se estiver no Claude Code (plugin istofel-dev, dentro de um repositório):**
+- Salvar `mvp-scope.md`, `prd.md` e `spec.md` em `docs/` e o `CLAUDE.md` na raiz do projeto
+- Não usar `/mnt/user-data/outputs` nem `present_files`
+
 **Se `create_file` + `present_files` NÃO estiver disponível (Claude.ai padrão):**
 - Informar ao usuário que o download direto não está disponível no ambiente atual
 - Orientar a copiar o conteúdo do bloco Markdown exibido na conversa e salvar manualmente como `.md`
@@ -268,5 +275,34 @@ do projeto:
 
 Ao finalizar:
 1. Oferecer download como `CLAUDE.md`
-2. Informar que o processo de documentação está completo:
+2. Perguntar: *"Deseja configurar o harness de execução?"* (Etapa 5)
+3. Informar que o processo de documentação está completo:
    *"Documentação completa: mvp-scope.md · prd.md · spec.md · CLAUDE.md"*
+
+---
+
+## Etapa 5 — Harness de Execução (opcional)
+
+> Só no Claude Code com o plugin istofel-dev. Fora dele, apenas recomendar.
+
+Transforma o planejamento em contrato executável. Acionar a skill `istofel-harness` (modo Configurar)
+com os insumos já extraídos dos documentos aprovados — sem perguntar de novo o que já foi respondido:
+
+| Seção do HARNESS.md | Fonte |
+|---------------------|-------|
+| Entrega | SPEC — sequência de build (passo atual) |
+| Critérios de Aceitação | PRD — critérios de aceite globais e da feature em foco; checkpoint do passo atual |
+| Limites | PRD — fora de escopo · SPEC — ADRs e invariantes que o agente tentaria violar |
+| Ferramentas | SPEC — comandos fora do padrão que **não** estão no CLAUDE.md (ex.: subir serviço antes dos testes) |
+| Protocolo de Verificação | SPEC — comandos de lint, typecheck e testes · estratégia de testes |
+
+O HARNESS.md é importado no CLAUDE.md (`@HARNESS.md`) e carregado em toda sessão, então segue o mesmo
+critério do CLAUDE.md: **só o que o agente não consegue descobrir**.
+- Nada de mapa ou árvore de diretórios, tabela de stack ou comandos padrão do ecossistema
+- Não repetir o que já está no CLAUDE.md — cada informação em um único lugar
+- Teto de ~300 palavras; regras genéricas do harness já são injetadas pelo hook
+- Cada critério de aceitação aponta um teste ou comando; checkpoint subjetivo é Red Flag
+- Os números da Escalação são idênticos aos do `.harness/config.json`
+- As falhas corrigidas viram lições em `docs/lessons.md`; as recorrentes são promovidas a `NUNCA`
+  no CLAUDE.md, cumprindo a regra "registrar aqui a correção"
+
